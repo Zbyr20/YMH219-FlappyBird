@@ -15,6 +15,13 @@ namespace FlappyBird.Game
         public const float PipeSpacing = 230;  // engeller arası yatay mesafe
         public const float GroundHeight = 60;
 
+        /// <summary>
+        /// Bir Update() adımının temsil ettiği gerçek süre (ms). Bird ve PipePair'deki tüm hız ve
+        /// ivme değerleri bu adıma göre ayarlıdır; form Update()'i FixedStepClock ile bu
+        /// sıklıkta çağırır (saniyede 50 adım).
+        /// </summary>
+        public const double StepMs = 20;
+
         private readonly Random _random = new Random();
         private readonly List<PipePair> _pipes = new List<PipePair>();
         private float _groundOffset;           // zeminin kayma animasyonu için

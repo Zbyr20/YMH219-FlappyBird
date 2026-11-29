@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NuGet paketi kullanmayan küçük test projesi (xUnit/NUnit gerekmez).
+    Çalıştırma: depo kökünde "dotnet run" + project seçeneği ile FlappyBird.Tests (README: Testler)
+    Oyun mantığının çizim (GDI+) içermeyen sınıfları buraya bağlantı (link) olarak eklenir;
+    böylece testler Windows dışında da (ör. Linux, GitHub Actions) çalışabilir.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>FlappyBird.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\FlappyBird\Game\FixedStepClock.cs" Link="Linked\FixedStepClock.cs" />
+    <Compile Include="..\FlappyBird\Game\TickRateMeter.cs" Link="Linked\TickRateMeter.cs" />
+    <Compile Include="..\FlappyBird\Game\GameState.cs" Link="Linked\GameState.cs" />
+    <Compile Include="..\FlappyBird\Game\HighScoreStore.cs" Link="Linked\HighScoreStore.cs" />
+  </ItemGroup>
+
+</Project>

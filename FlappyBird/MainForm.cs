@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Drawing;
 using System.Media;
 using System.Windows.Forms;
 using FlappyBird.Game;
@@ -9,6 +11,13 @@ namespace FlappyBird
     {
         private readonly HighScoreStore _highScoreStore = new HighScoreStore();
         private GameEngine _engine;
+
+        // Gerçek zamanı ölçen kronometre + sabit adımlı saat (bkz. Game/FixedStepClock.cs)
+        private readonly Stopwatch _stopwatch = new Stopwatch();
+        private readonly FixedStepClock _clock = new FixedStepClock(GameEngine.StepMs);
+        private readonly TickRateMeter _tickMeter = new TickRateMeter();
+        private double _lastTickMs;
+        private bool _showDebug;   // F3 ile açılıp kapanır
 
         public MainForm()
         {
@@ -23,6 +32,12 @@ namespace FlappyBird
             _engine.GameOver += Engine_GameOver;
 
             UpdateStatusLabels();
+            // Oyunun hızını artık Interval değil FixedStepClock belirler; Interval sadece ne sıklıkla
+            // kontrol edileceğidir. 10 ms (WinForms'un alt sınırı) ile Timer, Windows'un izin verdiği
+            // en sık aralıkta (~15,6 ms) tetiklenir ve 20 ms'lik adımlar karelere daha düzgün dağılır.
+            gameTimer.Interval = 10;
+            _stopwatch.Start();
+            _lastTickMs = 0;
             gameTimer.Start();
         }
 
@@ -30,14 +45,42 @@ namespace FlappyBird
 
         private void GameTimer_Tick(object sender, EventArgs e)
         {
-            _engine.Update();
+            // Timer'ın Interval'ine güvenme: son Tick'ten bu yana gerçekten geçen süreyi ölç.
+            double now = _stopwatch.Elapsed.TotalMilliseconds;
+            double elapsed = now - _lastTickMs;
+            _lastTickMs = now;
+            _tickMeter.Add(elapsed);
+
+            // Geçen süre kadar sabit 20 ms'lik adım çalıştır (0, 1 veya birkaç adım olabilir).
+            int steps = _clock.Advance(elapsed);
+            for (int i = 0; i < steps; i++)
+                _engine.Update();
+
+            if (steps == 0 && !_showDebug) return;   // hiçbir şey değişmedi, yeniden çizmeye gerek yok
+
             gamePanel.Invalidate();   // paneli yeniden çizdir -> GamePanel_Paint çalışır
             UpdateStatusLabels();
         }
 
         private void GamePanel_Paint(object sender, PaintEventArgs e)
         {
-            if (_engine != null) _engine.Draw(e.Graphics);
+            if (_engine == null) return;
+            _engine.Draw(e.Graphics);
+            if (_showDebug) DrawDebugInfo(e.Graphics);
+        }
+
+        /// <summary>F3: Timer'ın gerçekte kaç ms'de bir tetiklendiğini gösterir.</summary>
+        private void DrawDebugInfo(Graphics g)
+        {
+            string text = string.Format("Tick: {0:0.0} ms ({1:0} /sn)\nFizik adımı: {2:0} ms ({3:0} /sn)",
+                _tickMeter.AverageMs, _tickMeter.PerSecond, GameEngine.StepMs, 1000.0 / GameEngine.StepMs);
+            using (var font = new Font("Consolas", 9f))
+            using (var back = new SolidBrush(Color.FromArgb(150, 0, 0, 0)))
+            {
+                SizeF size = g.MeasureString(text, font);
+                g.FillRectangle(back, 4, 4, size.Width + 8, size.Height + 6);
+                g.DrawString(text, font, Brushes.White, 8, 7);
+            }
         }
 
         private void GamePanel_Resize(object sender, EventArgs e)
@@ -70,6 +113,10 @@ namespace FlappyBird
                 case Keys.R:
                     StartNewGame();
                     return true;
+                case Keys.F3:
+                    _showDebug = !_showDebug;
+                    gamePanel.Invalidate();
+                    return true;
             }
             return base.ProcessCmdKey(ref msg, keyData);
         }
@@ -94,7 +141,10 @@ namespace FlappyBird
 
         private void StartNewGame()
         {
+            // Oyun ortasında R'ye basıldıysa kırılan rekor da kaybolmasın.
+            SaveHighScore();
             _engine.Reset();
+            _clock.Reset();
             gamePanel.Focus();
             UpdateStatusLabels();
         }
@@ -115,10 +165,14 @@ namespace FlappyBird
         {
             if (chkSound.Checked) SystemSounds.Hand.Play();
 
-            if (_engine.State.IsNewHighScore && !_highScoreStore.Save(_engine.State.HighScore))
-            {
+            SaveHighScore();
+        }
+
+        /// <summary>Rekor dosyadakinden yüksekse kaydeder; başarısız olursa durum çubuğunda uyarır.</summary>
+        private void SaveHighScore()
+        {
+            if (!_highScoreStore.SaveIfHigher(_engine.State.HighScore))
                 lblInfo.Text = "Uyarı: rekor dosyaya kaydedilemedi.";
-            }
         }
 
         private void UpdateStatusLabels()
@@ -149,6 +203,7 @@ namespace FlappyBird
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             gameTimer.Stop();
+            if (_engine != null) _highScoreStore.SaveIfHigher(_engine.State.HighScore);
         }
     }
 }
