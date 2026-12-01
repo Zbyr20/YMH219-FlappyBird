@@ -18,7 +18,7 @@ namespace FlappyBird.Game
 
         public PipePair(float x, float gapY, float gapSize, float groundY, float speed)
         {
-            Width = 70;
+            Width = PipeLayout.PipeWidth;
             _groundY = groundY;
             Height = groundY;
             Speed = speed;

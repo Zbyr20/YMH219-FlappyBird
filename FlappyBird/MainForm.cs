@@ -13,6 +13,18 @@ namespace FlappyBird
         public MainForm()
         {
             InitializeComponent();
+            // Pencere odağı kaybedince (Alt+Tab, bildirime tıklama) oyunu otomatik duraklat.
+            Deactivate += MainForm_Deactivate;
+        }
+
+        private void MainForm_Deactivate(object sender, EventArgs e)
+        {
+            if (_engine != null && _engine.State.Status == GameStatus.Running)
+            {
+                _engine.TogglePause();
+                gamePanel.Invalidate();
+                UpdateStatusLabels();
+            }
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -94,6 +106,8 @@ namespace FlappyBird
 
         private void StartNewGame()
         {
+            // Oyun ortasında R'ye basılırsa bu oyunda kırılan rekor kaybolmasın.
+            SaveHighScore();
             _engine.Reset();
             gamePanel.Focus();
             UpdateStatusLabels();
@@ -115,7 +129,13 @@ namespace FlappyBird
         {
             if (chkSound.Checked) SystemSounds.Hand.Play();
 
-            if (_engine.State.IsNewHighScore && !_highScoreStore.Save(_engine.State.HighScore))
+            SaveHighScore();
+        }
+
+        /// <summary>Bellekteki rekor diskteki rekordan büyükse dosyaya yazar.</summary>
+        private void SaveHighScore()
+        {
+            if (_engine != null && !_highScoreStore.SaveIfHigher(_engine.State.HighScore))
             {
                 lblInfo.Text = "Uyarı: rekor dosyaya kaydedilemedi.";
             }
@@ -149,6 +169,7 @@ namespace FlappyBird
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             gameTimer.Stop();
+            SaveHighScore();   // oyun ortasında pencere kapatılırsa da rekor kalsın
         }
     }
 }

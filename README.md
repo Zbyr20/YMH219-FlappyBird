@@ -27,10 +27,12 @@ Komut satırından: `dotnet run --project FlappyBird`
 | `P` | Duraklat / devam et |
 | `R` veya **Yeni Oyun** butonu | Yeniden başlat |
 
+> Pencere odağı kaybedince (Alt+Tab vb.) oyun otomatik olarak duraklar.
+
 ## Temel Özellikler
 
 - Kuş klavye ile yukarı hareket eder, **yer çekimi** ile aşağı iner (hız ve ivme `Bird` sınıfında).
-- **3 engel** sağdan sola hareket eder; ekrandan çıkan engel en sağdaki engelin arkasına **yeniden konumlandırılır**.
+- **En az 3 engel** sağdan sola hareket eder; ekrandan çıkan engel en sağdaki engelin arkasına **yeniden konumlandırılır**. Geniş ekranda (ör. Windows %150 ölçekleme) engel sayısı `PipeLayout.RequiredPipeCount` ile artırılır; böylece engel hiçbir zaman ekranın ortasında birden belirmez.
 - Engele veya zemine çarpınca oyun durur ve **GAME OVER** ekranı gösterilir.
 - Her geçilen engel **+1 skor**.
 - **Yeni Oyun / Yeniden Başlat** (buton ve `R` tuşu), **Duraklat** (`P`).
@@ -38,7 +40,7 @@ Komut satırından: `dotnet run --project FlappyBird`
 
 ### İsteğe bağlı geliştirmeler (yapıldı)
 
-- ✅ **En yüksek skor dosyada saklanır** (`%AppData%\YMH219-FlappyBird\highscore.txt`).
+- ✅ **En yüksek skor dosyada saklanır** (`%AppData%\YMH219-FlappyBird\highscore.txt`). Rekor oyun bitince, oyun ortasında yeniden başlatınca (`R`) ve pencere kapanırken kaydedilir. Dosya okunamazsa (kilitli/izin yok) üzerine yazılmaz.
 - ✅ **Seviye ilerledikçe hız artar** (her 5 puanda +0.5 hız) ve boru aralığı daralır.
 - ✅ **Ses efekti** (seviye atlama / çarpışma, açılıp kapatılabilir).
 
@@ -50,12 +52,23 @@ GameObject (abstract)          → X, Y, Width, Height, Bounds, Update(), Draw()
  └── PipePair                  → üst/alt boru, boşluk (gap), CollidesWith(), Reposition()
 GameState                      → Score, HighScore, Level, Speed, Status (enum GameStatus)
 GameEngine                     → oyun kuralları: Update(), Reset(), Flap(), çarpışma, skor, olaylar
-HighScoreStore                 → rekoru dosyaya yazma/okuma (hata kontrollü)
+PipeLayout (static)            → engel sayısı ve yeniden konumlandırma hesabı (çizimsiz, test edilebilir)
+HighScoreStore                 → rekoru dosyaya yazma/okuma (hata kontrollü), SaveIfHigher()
 GamePanel : Panel              → DoubleBuffered çizim yüzeyi (titreme yok)
 MainForm                       → Timer, klavye (ProcessCmdKey), butonlar, etiketler
 ```
 
 **Neden `ProcessCmdKey`?** Form üzerinde buton varken `Space` tuşu odaktaki butona "tıklar". Tuşları form seviyesinde `ProcessCmdKey` içinde yakalayarak bu sorun engellenir.
+
+## Testler
+
+`FlappyBird.Tests` NuGet paketi kullanmayan küçük bir konsol projesidir. Oyunun çizim yapmayan dosyalarını (`GameState`, `HighScoreStore`, `PipeLayout`) bağlantı olarak derler; bu yüzden Windows olmadan da çalışır.
+
+```
+dotnet run --project FlappyBird.Tests
+```
+
+Tüm testler geçerse çıkış kodu `0`'dır (`34 passed, 0 failed`).
 
 ## Ekran Görüntüleri
 
