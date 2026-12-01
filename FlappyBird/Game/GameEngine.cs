@@ -11,7 +11,7 @@ namespace FlappyBird.Game
     /// </summary>
     public class GameEngine
     {
-        public const int PipeCount = 3;        // ekranda dönen engel sayısı (en az 2 isteniyor)
+        public const int MinPipeCount = 3;     // ekranda dönen en az engel sayısı (en az 2 isteniyor)
         public const float PipeSpacing = 230;  // engeller arası yatay mesafe
         public const float GroundHeight = 60;
 
@@ -57,7 +57,9 @@ namespace FlappyBird.Game
             Bird = new Bird(Width * 0.25f, Height * 0.4f);
             _pipes.Clear();
             float? previousGap = null;
-            for (int i = 0; i < PipeCount; i++)
+            // Geniş ekranda (ör. Windows %150 ölçekleme) 3 engel yetmez; sayı genişliğe göre hesaplanır.
+            int pipeCount = PipeLayout.RequiredPipeCount(Width, PipeSpacing, MinPipeCount);
+            for (int i = 0; i < pipeCount; i++)
             {
                 float x = Width + 100 + i * PipeSpacing;
                 float gapY = RandomGapY(previousGap);
@@ -121,7 +123,7 @@ namespace FlappyBird.Game
             {
                 if (p.IsOffScreen)
                 {
-                    p.Reposition(last.X + PipeSpacing, RandomGapY(last.GapY), CurrentGapSize());
+                    p.Reposition(PipeLayout.NextPipeX(last.X, PipeSpacing, Width), RandomGapY(last.GapY), CurrentGapSize());
                     last = p;
                 }
             }

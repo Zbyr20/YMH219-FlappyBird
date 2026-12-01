@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NuGet paketi kullanmayan küçük test projesi (konsol uygulaması).
+    Çalıştırma komutu için README.md dosyasındaki "Testler" bölümüne bakın.
+    Oyunun Windows Forms / GDI+ kullanmayan dosyaları buraya bağlantı (Link) olarak eklenir;
+    böylece testler Windows olmadan da (ör. Linux, CI) çalışır.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>FlappyBird.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\FlappyBird\Game\GameState.cs" Link="Linked\GameState.cs" />
+    <Compile Include="..\FlappyBird\Game\HighScoreStore.cs" Link="Linked\HighScoreStore.cs" />
+    <Compile Include="..\FlappyBird\Game\PipeLayout.cs" Link="Linked\PipeLayout.cs" />
+  </ItemGroup>
+
+</Project>
